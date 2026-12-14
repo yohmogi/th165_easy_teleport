@@ -1,4 +1,4 @@
-# easy_teleport
+# th165_easy_teleport
 
 **秘封ナイトメアダイアリー テレポート簡易化Mod**
 
@@ -6,10 +6,10 @@
 
 ## 適用
 
-1. GitHubの **Releases** から `easy_teleport-windows.zip` をダウンロードし、すべて展開します。
+1. GitHubの **Releases** から `th165_easy_teleport-windows.zip` をダウンロードし、すべて展開します。
 2. `Apply-Mod.cmd` を開き、手元の `th165.exe` を選びます。適用ツールが対応版のSHA-256を照合します。
 3. セーブをMod専用にするか、通常版と共有するかを選びます。
-4. ゲームフォルダーに生成された `easy_teleport.exe` を起動します。通常版は `th165.exe` から起動できます。
+4. ゲームフォルダーに生成された `th165_easy_teleport.exe` を起動します。通常版は `th165.exe` から起動できます。
 
 適用ツールはWindows標準のPowerShellを使います。
 

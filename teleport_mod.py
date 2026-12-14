@@ -13,7 +13,7 @@ TEXT_ADDRESS = 0x401000
 TEXT_OFFSET = 0x400
 MOD_SECTION = 0x512000
 MOD_SIGNATURE = b"TH165-TELEPORT\0"
-OUTPUT_NAME = "easy_teleport.exe"
+OUTPUT_NAME = "th165_easy_teleport.exe"
 SAVE_MODES = ("separate", "shared")
 
 # Bits unused by the original game that fit in each replay frame's input word.

@@ -1,4 +1,4 @@
-easy_teleport | 秘封ナイトメアダイアリー
+th165_easy_teleport | 秘封ナイトメアダイアリー
 
 この非公式ModのZIPには、パッチ適用ツールと差分データを収録しています。
 利用するには、手元に対応する原作と、原作を起動できるWindows環境が必要です。
@@ -10,7 +10,7 @@ easy_teleport | 秘封ナイトメアダイアリー
 2. Apply-Mod.cmd を開き、自分のゲームフォルダーの th165.exe を選択します。
    th165.exe を Apply-Mod.cmd にドラッグ＆ドロップして指定することもできます。
 3. セーブをMod専用にするか、通常版と共有するかを選びます。
-4. ゲームフォルダーに作成された easy_teleport.exe を起動します。
+4. ゲームフォルダーに作成された th165_easy_teleport.exe を起動します。
 
 適用ツールはWindows標準のPowerShellを使います。Pythonの導入は不要です。
 元の th165.exe も通常版として起動できます。

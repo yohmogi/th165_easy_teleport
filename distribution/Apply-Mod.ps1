@@ -71,7 +71,7 @@ try {
         Add-Type -AssemblyName System.Windows.Forms
         $choice = [System.Windows.Forms.MessageBox]::Show(
             "保存先を選んでください。`n`nはい：Mod専用のセーブを使う`nいいえ：通常版とセーブを共有する",
-            'easy_teleport',
+            'th165_easy_teleport',
             [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
             [System.Windows.Forms.MessageBoxIcon]::Question,
             [System.Windows.Forms.MessageBoxDefaultButton]::Button1
@@ -109,14 +109,14 @@ try {
     }
 
     $directory = [IO.Path]::GetDirectoryName($source)
-    $destination = Join-Path $directory 'easy_teleport.exe'
+    $destination = Join-Path $directory 'th165_easy_teleport.exe'
     $existing = [IO.File]::Exists($destination)
     if ($existing) {
         $signature = Convert-HexToBytes $patch.signature
         $current = [IO.File]::ReadAllBytes($destination)
         if ($current.Length -lt ($original.Length + $signature.Length) -or
             [BitConverter]::ToString($current, $original.Length, $signature.Length) -cne [BitConverter]::ToString($signature)) {
-            throw '同名の別ファイルがあるため、easy_teleport.exe を生成できません。'
+            throw '同名の別ファイルがあるため、th165_easy_teleport.exe を生成できません。'
         }
         if ((Get-Sha256 $current) -ceq $variant.sha256) {
             Write-Host "作成済みです。保存先の設定は $saveLabel です。 $destination"

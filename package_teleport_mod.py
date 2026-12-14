@@ -12,7 +12,7 @@ import teleport_mod
 
 ROOT = Path(__file__).resolve().parent
 PACKAGE_FILES = ("Apply-Mod.cmd", "Apply-Mod.ps1", "README.txt")
-ZIP_NAME = "easy_teleport-windows.zip"
+ZIP_NAME = "th165_easy_teleport-windows.zip"
 
 
 def sha256(data):
