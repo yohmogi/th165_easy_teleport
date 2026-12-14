@@ -13,6 +13,8 @@ TEXT_ADDRESS = 0x401000
 TEXT_OFFSET = 0x400
 MOD_SECTION = 0x512000
 MOD_SIGNATURE = b"TH165-TELEPORT\0"
+OUTPUT_NAME = "easy_teleport.exe"
+SAVE_MODES = ("separate", "shared")
 
 # Bits unused by the original game that fit in each replay frame's input word.
 TELEPORT = 0x1000
@@ -481,6 +483,61 @@ def add_preview_effect(image, code):
     install_hook(image, code, 0x444BA8, "f3 0f 5c 97 0c 06 00 00", "position_preview_marker")
 
 
+def isolate_save_directory(image, code):
+    # Keep the stock %APPDATA%/ShanghaiAlice parent and change only its game
+    # directory. Verify that the new directory can be opened before saves are
+    # read or written, because stock th165 ignores a failed directory change.
+    suffix = b"\\easy_teleport\0"
+    code.label("isolated_directory_suffix")
+    code.data.extend(suffix)
+    code.label("isolated_directory_error")
+    code.data.extend("easy_teleport の専用セーブフォルダーを開けません。".encode("cp932") + b"\0")
+    code.label("isolated_directory_title")
+    code.data.extend(b"easy_teleport\0")
+
+    code.label("check_save_root")
+    code.emit("85 c0")  # EAX is the length returned by GetEnvironmentVariableA
+    code.branch("0f 84", "save_directory_failed")
+    code.emit("3d")
+    code.dword(0x1000 - len(b"\\ShanghaiAlice") - len(suffix) - 1)
+    code.branch("0f 87", "save_directory_failed")
+    code.jump(0x45FA76)  # create the original ShanghaiAlice parent
+    install_hook(image, code, 0x45FA69, "80 3d 9d 7b 50 00 00 0f 84 a1 00 00 00", "check_save_root")
+
+    code.label("create_isolated_directory")
+    code.emit("56 57 8b f9 be")  # preserve registers, EDI=end of parent path
+    code.dword(code.labels["isolated_directory_suffix"])
+    code.emit("b9")
+    code.dword(len(suffix))
+    code.emit("fc f3 a4 5f 5e")  # copy the suffix including NUL
+    code.emit("68 9d 7b 50 00")  # the game's APPDATA path buffer
+    code.call(0x47FAB3)  # stock _mkdir, also safe when the directory already exists
+    code.emit("83 c4 04")
+
+    code.emit("68 9d 8b 50 00 68 00 10 00 00 ff 15 1c 61 49 00")  # GetCurrentDirectoryA
+    code.emit("85 c0")
+    code.branch("0f 84", "save_directory_failed")
+    code.emit("3d 00 10 00 00")
+    code.branch("0f 83", "save_directory_failed")
+    for path in (0x507B9D, 0x508B9D):  # enter the save path, then return to the actual game directory
+        code.emit("68")
+        code.dword(path)
+        code.emit("ff 15 20 61 49 00 85 c0")  # SetCurrentDirectoryA
+        code.branch("0f 84", "save_directory_failed")
+    code.jump(0x45FAF1)  # stock trailing slash and startup sequence
+    install_hook(image, code, 0x45FACB,
+                 "a1 b4 de 49 00 89 01 66 a1 b8 de 49 00 66 89 41 04 a0 ba de 49 00 "
+                 "68 9d 7b 50 00 88 41 06 e8 c5 ff 01 00 83 c4 04", "create_isolated_directory")
+
+    code.label("save_directory_failed")
+    code.emit("6a 10 68")  # MB_ICONERROR, caption, text, no owner
+    code.dword(code.labels["isolated_directory_title"])
+    code.emit("68")
+    code.dword(code.labels["isolated_directory_error"])
+    code.emit("6a 00 ff 15 04 62 49 00")  # MessageBoxA
+    code.emit("6a 01 ff 15 18 61 49 00 cc")  # ExitProcess(1)
+
+
 def add_section(image, code):
     payload = code.finish()
     pe = struct.unpack_from("<I", image, 0x3C)[0]
@@ -510,7 +567,9 @@ def add_section(image, code):
     return image
 
 
-def build(original, key, button):
+def build(original, key, button, save_mode="separate"):
+    if save_mode not in SAVE_MODES:
+        raise ValueError(f"Unknown save mode: {save_mode}")
     if hashlib.sha256(original).hexdigest() != SOURCE_SHA256:
         raise ValueError("This build requires the matching original th165.exe (v1.00a).")
     image = bytearray(original)
@@ -521,6 +580,8 @@ def build(original, key, button):
     bind_teleport(image, code)
     add_pad_config(image, code)
     draw_pad_config(image, code)
+    if save_mode == "separate":
+        isolate_save_directory(image, code)
     return add_section(image, code)
 
 
@@ -553,16 +614,19 @@ def main():
                         help="keyboard binding (default: C)")
     parser.add_argument("--gamepad-button", type=gamepad_button, default=0, metavar="0-32",
                         help="initial pad binding until Key Config saves a choice (default: unassigned)")
+    parser.add_argument("--save-mode", choices=SAVE_MODES, default="separate",
+                        help="save profile (default: separate)")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
-    output = root / "th165-teleport.exe"
+    output = root / OUTPUT_NAME
     try:
         original = (root / "th165.exe").read_bytes()
-        patched = build(original, args.key, args.gamepad_button)
+        patched = build(original, args.key, args.gamepad_button, args.save_mode)
         write_executable(output, patched, len(original))
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
-    print(f"Created {output.name} (keyboard: {args.key}, pad default: {args.gamepad_button or 'unassigned'}).")
+    print(f"Created {output.name} (keyboard: {args.key}, pad default: {args.gamepad_button or 'unassigned'}, "
+          f"saves: {args.save_mode}).")
 
 
 if __name__ == "__main__":

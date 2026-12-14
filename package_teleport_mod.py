@@ -12,15 +12,15 @@ import teleport_mod
 
 ROOT = Path(__file__).resolve().parent
 PACKAGE_FILES = ("Apply-Mod.cmd", "Apply-Mod.ps1", "README.txt")
-ZIP_NAME = "th165-teleport-mod-windows.zip"
+ZIP_NAME = "easy_teleport-windows.zip"
 
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def make_variant(original, key):
-    patched = teleport_mod.build(original, key, 0)
+def make_variant(original, key, save_mode):
+    patched = teleport_mod.build(original, key, 0, save_mode)
     difference = bytes(before != after for before, after in zip(original, patched))
     writes = [
         [run.start(), patched[run.start():run.end()].hex()]
@@ -31,11 +31,14 @@ def make_variant(original, key):
 
 def make_manifest(original):
     return {
-        "format": 1,
+        "format": 2,
         "source_size": len(original),
         "source_sha256": teleport_mod.SOURCE_SHA256,
         "signature": teleport_mod.MOD_SIGNATURE.hex(),
-        "variants": {key: make_variant(original, key) for key in (*teleport_mod.KEYS, "NONE")},
+        "variants": {
+            mode: {key: make_variant(original, key, mode) for key in (*teleport_mod.KEYS, "NONE")}
+            for mode in teleport_mod.SAVE_MODES
+        },
     }
 
 
