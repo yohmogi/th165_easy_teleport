@@ -1,0 +1,9 @@
+/release/
+__pycache__/
+*.py[cod]
+*.[Ee][Xx][Ee]
+*.[Dd][Ll][Ll]
+*.[Dd][Aa][Tt]
+*.cfg
+*.rpy
+*.dmp
